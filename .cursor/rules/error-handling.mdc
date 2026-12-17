@@ -1,0 +1,20 @@
+---
+description: Сообщения человеку и ожидаемые сбои учёта
+globs: "**/*.py"
+alwaysApply: false
+---
+
+# Ошибки
+
+Человеку — короткое сообщение по-русски. Трассировка остаётся в логе.
+
+Ожидаемые ошибки — подклассы `AppError`:
+
+| Класс | HTTP | code |
+| --- | --- | --- |
+| `BadRequestError` | 400 | `bad_request` |
+| `NotFoundError` | 404 | `not_found` |
+| `ConflictError` | 409 | `conflict` |
+| `ValidationError` | 422 | `validation_error` |
+
+Нехватка остатка — `ConflictError`, не 500. `HTTPException` в сервисах не использовать. Пустой `except` и `except Exception: pass` запрещены.

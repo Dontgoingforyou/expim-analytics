@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Управленческая аналитика</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="mark">EXPIM</p>
+      <h1>Продажи и остатки</h1>
+    </div>
+    <form class="period" method="get" action="/">
+      <label>С <input type="date" name="date_from" value="{{ date_from }}" required></label>
+      <label>по <input type="date" name="date_to" value="{{ date_to }}" required></label>
+      <button type="submit">Показать</button>
+    </form>
+  </header>
+
+  <p class="note">{{ period_note }}</p>
+  {% if notice %}<p class="banner ok">{{ notice }}</p>{% endif %}
+  {% if error %}<p class="banner bad">{{ error }}</p>{% endif %}
+
+  {% if report %}
+  <section class="kpis">
+    <article>
+      <h2>Выручка</h2>
+      <p class="num">{{ report.totals.revenue | rubles }}</p>
+    </article>
+    <article>
+      <h2>Себестоимость</h2>
+      <p class="num">{{ report.totals.cogs | rubles }}</p>
+    </article>
+    <article>
+      <h2>Расходы площадок</h2>
+      <p class="num">{{ report.totals.expenses | rubles }}</p>
+    </article>
+    <article class="profit">
+      <h2>Прибыль</h2>
+      <p class="num">{{ report.totals.profit | rubles }}</p>
+      <p class="sub">Маржа {{ report.totals.margin | margin }}</p>
+    </article>
+    <article>
+      <h2>Деньги в остатках</h2>
+      <p class="num">{{ report.stock_amount | rubles }}</p>
+    </article>
+  </section>
+  <p class="formula">{{ formula }}</p>
+  <p class="lead">{{ lead }}</p>
+
+  <div class="split">
+    <section>
+      <h2>Какие товары приносят прибыль</h2>
+      {% if ranked_products %}
+      <table>
+        <thead>
+          <tr><th>Товар</th><th>Выручка</th><th>Себестоимость</th><th>Расходы</th><th>Прибыль</th><th>Маржа</th></tr>
+        </thead>
+        <tbody>
+          {% for row in ranked_products %}
+          <tr>
+            <td>{{ row.title }}</td>
+            <td class="num">{{ row.figures.revenue | rubles }}</td>
+            <td class="num">{{ row.figures.cogs | rubles }}</td>
+            <td class="num">{{ row.figures.expenses | rubles }}</td>
+            <td class="num">{{ row.figures.profit | rubles }}</td>
+            <td class="num">{{ row.figures.margin | margin }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">За выбранный период продаж нет.</p>
+      {% endif %}
+    </section>
+    <section>
+      <h2>Площадки</h2>
+      {% if report.marketplaces %}
+      <table>
+        <thead>
+          <tr><th>Площадка</th><th>Выручка</th><th>Расходы</th><th>Прибыль</th></tr>
+        </thead>
+        <tbody>
+          {% for row in report.marketplaces %}
+          <tr>
+            <td>{{ row.title }}</td>
+            <td class="num">{{ row.figures.revenue | rubles }}</td>
+            <td class="num">{{ row.figures.expenses | rubles }}</td>
+            <td class="num">{{ row.figures.profit | rubles }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">За выбранный период продаж нет.</p>
+      {% endif %}
+      <h3>Из чего состоят расходы</h3>
+      {% if report.expenses %}
+      <ul class="kinds">
+        {% for row in report.expenses %}
+        <li><span>{{ row.title }}</span><span class="num">{{ row.amount | rubles }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">Расходов за период нет.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section>
+    <h2>Сколько денег в товаре</h2>
+    {% if report.stock %}
+    <table>
+      <thead><tr><th>Товар</th><th>Штук</th><th>Стоимость слоёв</th></tr></thead>
+      <tbody>
+        {% for row in report.stock %}
+        <tr>
+          <td>{{ row.product_name }}</td>
+          <td class="num">{{ row.qty }}</td>
+          <td class="num">{{ row.amount | rubles }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">На конец периода остатков нет.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Продажи периода</h2>
+    {% if report.sales %}
+    <table>
+      <thead>
+        <tr><th>Дата</th><th>Площадка</th><th>Товар</th><th>Штук</th><th>Цена</th><th>Выручка</th><th>Себестоимость</th><th>Прибыль</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for row in report.sales %}
+        <tr>
+          <td>{{ row.occurred_on | day }}</td>
+          <td>{{ row.marketplace_title }}</td>
+          <td>{{ row.product_name }}</td>
+          <td class="num">{{ row.qty }}</td>
+          <td class="num">{{ row.unit_price | rubles }}</td>
+          <td class="num">{{ row.figures.revenue | rubles }}</td>
+          <td class="num">{{ row.figures.cogs | rubles }}</td>
+          <td class="num">{{ row.figures.profit | rubles }}</td>
+          <td><a href="/?date_from={{ date_from }}&date_to={{ date_to }}&sale={{ row.sale_id }}">Как посчитано</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">За выбранный период продаж нет. Остатки выше — на конец периода.</p>
+    {% endif %}
+    {% if selected %}
+    <article class="detail" id="detail">
+      <h3>{{ selected.occurred_on | day }}, {{ selected.marketplace_title }}, {{ selected.product_name }}</h3>
+      <p>
+        Прибыль {{ selected.figures.profit | rubles }} =
+        выручка {{ selected.figures.revenue | rubles }} −
+        себестоимость {{ selected.figures.cogs | rubles }} −
+        комиссия {{ selected.commission | rubles }} −
+        логистика {{ selected.logistics | rubles }} −
+        реклама {{ selected.ads | rubles }}.
+        Маржа {{ selected.figures.margin | margin }}.
+      </p>
+      {% if report.layers %}
+      <table>
+        <thead><tr><th>Слой</th><th>Штук</th><th>Цена слоя</th><th>Сумма</th><th></th></tr></thead>
+        <tbody>
+          {% for layer in report.layers %}
+          <tr>
+            <td>{{ layer.occurred_on | day }}</td>
+            <td class="num">{{ layer.qty }}</td>
+            <td class="num">{{ layer.unit_cost | rubles }}</td>
+            <td class="num">{{ layer.amount | rubles }}</td>
+            <td>{% if layer.restored %}возвращено в слой{% else %}списано{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">У этой продажи нет списаний.</p>
+      {% endif %}
+    </article>
+    {% elif sale %}
+    <p class="empty">Продажа не входит в выбранный период или не найдена.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>Поступления</h2>
+    {% if report.purchases %}
+    <table>
+      <thead><tr><th>Дата</th><th>Товар</th><th>Штук</th><th>Цена</th><th>Сумма</th><th></th></tr></thead>
+      <tbody>
+        {% for row in report.purchases %}
+        <tr>
+          <td>{{ row.occurred_on | day }}</td>
+          <td>{{ row.product_name }}</td>
+          <td class="num">{{ row.qty }}</td>
+          <td class="num">{{ row.unit_cost | rubles }}</td>
+          <td class="num">{{ row.amount | rubles }}</td>
+          <td>{% if not row.in_period %}до периода{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty">К концу периода поступлений нет.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <div class="split forms">
+    <section>
+      <h2>Новое поступление</h2>
+      <form method="post" action="/purchases">
+        <input type="hidden" name="date_from" value="{{ date_from }}">
+        <input type="hidden" name="date_to" value="{{ date_to }}">
+        <label>Товар
+          <select name="product_id" required>
+            {% for product_id, name in products %}
+            <option value="{{ product_id }}">{{ name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Дата <input type="date" name="occurred_on" required value="{{ date_to }}"></label>
+        <label>Количество <input name="qty" inputmode="numeric" required></label>
+        <label>Цена закупки, ₽ <input name="price" inputmode="decimal" required></label>
+        <button type="submit">Провести поступление</button>
+      </form>
+    </section>
+    <section>
+      <h2>Новая продажа</h2>
+      <form method="post" action="/sales">
+        <input type="hidden" name="date_from" value="{{ date_from }}">
+        <input type="hidden" name="date_to" value="{{ date_to }}">
+        <label>Товар
+          <select name="product_id" required>
+            {% for product_id, name in products %}
+            <option value="{{ product_id }}">{{ name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Площадка
+          <select name="marketplace">
+            <option value="ozon">Ozon</option>
+            <option value="wb">Wildberries</option>
+          </select>
+        </label>
+        <label>Дата <input type="date" name="occurred_on" required value="{{ date_to }}"></label>
+        <label>Количество <input name="qty" inputmode="numeric" required></label>
+        <label>Цена продажи, ₽ <input name="price" inputmode="decimal" required></label>
+        <label>Комиссия, ₽ <input name="commission" inputmode="decimal"></label>
+        <label>Логистика, ₽ <input name="logistics" inputmode="decimal"></label>
+        <label>Реклама, ₽ <input name="ads" inputmode="decimal"></label>
+        <button type="submit">Провести продажу</button>
+      </form>
+    </section>
+  </div>
+</body>
+</html>

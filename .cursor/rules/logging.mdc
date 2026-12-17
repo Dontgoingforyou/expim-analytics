@@ -1,0 +1,13 @@
+---
+description: Что писать в лог
+globs: "**/*.py"
+alwaysApply: false
+---
+
+# Логи
+
+`logger = logging.getLogger(__name__)`. `print` в репозитории не использовать.
+
+- Успешная запись операции — `INFO`. Отказ из-за остатка — `WARNING`. Неожиданный сбой — `logger.exception`.
+- В лог не попадают секреты, строка подключения и traceback на страницу.
+- В stdlib logging — ленивые `%s`, не f-строка в первом аргументе.
